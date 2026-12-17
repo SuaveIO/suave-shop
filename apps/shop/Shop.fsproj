@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Built and run by Suave apps, which provides Suave.Hosting (the database
+       and secrets). To run it on your machine, use suave-run (see the README). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Config.fs" />
+    <Compile Include="S3.fs" />
+    <Compile Include="Stripe.fs" />
+    <Compile Include="Cart.fs" />
+    <Compile Include="Data.fs" />
+    <Compile Include="Auth.fs" />
+    <Compile Include="Views.fs" />
+    <Compile Include="Store.fs" />
+    <Compile Include="Admin.fs" />
+    <Compile Include="App.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Suave" Version="4.5.0" />
+  </ItemGroup>
+
+</Project>

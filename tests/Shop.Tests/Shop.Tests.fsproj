@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The shop's parts that need no platform, compiled from the app's own files. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../apps/shop/Config.fs" Link="Config.fs" />
+    <Compile Include="../../apps/shop/S3.fs" Link="S3.fs" />
+    <Compile Include="../../apps/shop/Stripe.fs" Link="Stripe.fs" />
+    <Compile Include="../../apps/shop/Cart.fs" Link="Cart.fs" />
+    <Compile Include="Tests.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Expecto" Version="10.2.3" />
+  </ItemGroup>
+
+</Project>

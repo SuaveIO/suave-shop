@@ -1,0 +1,17 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # The parts that need no platform: S3 signing, Stripe webhooks, the cart, money.
+      # The whole shop is built and run against the platform in suave-hosting's tests.
+      - run: dotnet run --project tests/Shop.Tests -- --summary
