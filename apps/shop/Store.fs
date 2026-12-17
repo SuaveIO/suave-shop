@@ -99,6 +99,34 @@ let checkoutFields (s : Settings) (bucket : Config.Bucket option) (baseUrl : str
       yield "shipping_options[0][shipping_rate_data][fixed_amount][amount]", string shipping
       yield "shipping_options[0][shipping_rate_data][fixed_amount][currency]", s.currency ]
 
+/// Whether Stripe has said this account turns on Managed Payments by default.
+/// Newer accounts do, and Managed Payments (Stripe as the seller of record)
+/// refuses the shipping fields a shop of goods needs. Learned from Stripe's
+/// answer rather than always sent: accounts without the feature may not
+/// know the parameter.
+let mutable private managedPaymentsByDefault = false
+
+/// Creates the order's Checkout session. If Stripe refuses it because Managed
+/// Payments is on by default, it asks again with Managed Payments off for the
+/// session, and does so from the start for every later checkout.
+let private createSession (order : int64) (fields : (string * string) list) =
+  async {
+    let send (managedOff : bool) =
+      let extra = if managedOff then [ "managed_payments[enabled]", "false" ] else []
+      // A refused request leaves nothing behind on Stripe, but the retry still gets its own key.
+      let key = sprintf "order-%d%s" order (if managedOff then "-unmanaged" else "")
+      Stripe.createSession (Config.stripeApi ()) (Config.stripeKey ()) key (fields @ extra)
+    let shipping = fields |> List.exists (fun (k, _) -> k.StartsWith "shipping_")
+    if shipping && managedPaymentsByDefault then return! send true
+    else
+      match! send false with
+      | Error e when shipping && e.Contains "Managed Payments" ->
+        managedPaymentsByDefault <- true
+        eprintfn "checkout: this Stripe account has Managed Payments on by default, which takes no shipping address; the shop turns it off for its checkouts"
+        return! send true
+      | result -> return result
+  }
+
 /// Reserves the cart's items and sends the visitor to Stripe to pay. A
 /// reservation that is never paid comes back when its session expires.
 let private checkout : WebPart =
@@ -112,7 +140,7 @@ let private checkout : WebPart =
       | Error message -> return! showCart (Some message) ctx
       | Ok order ->
         let fields = checkoutFields s (Config.bucket ()) (baseUrl ctx) order items DateTimeOffset.UtcNow
-        match! Stripe.createSession (Config.stripeApi ()) (Config.stripeKey ()) (sprintf "order-%d" order) fields with
+        match! createSession order fields with
         | Ok (session, url) ->
           do! attachSession order session
           return! Redirection.FOUND url ctx
