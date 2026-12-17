@@ -9,10 +9,20 @@ open Suave.Operators
 // When the app starts: the database's schema, brought up to date.
 Shop.Data.migrate ()
 
-let app : WebPart =
+let private routes =
   choose [
     Shop.Store.routes
     Shop.Admin.routes
     GET >=> path "/robots.txt" >=> Successful.OK "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\n"
     RequestErrors.NOT_FOUND "Not found."
+  ]
+
+let app : WebPart =
+  choose [
+    // What goes wrong is written to the app's log, and the visitor gets a plain page.
+    fun ctx -> async {
+      try return! routes ctx
+      with e ->
+        eprintfn "%s %s failed: %O" (ctx.request.``method``.ToString()) ctx.request.path e
+        return! ServerErrors.INTERNAL_ERROR "Something went wrong. Please try again in a moment." ctx }
   ]
