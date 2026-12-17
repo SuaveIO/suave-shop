@@ -268,7 +268,6 @@ let private order (r : Row) =
 /// Error says which item does not have enough.
 let reserve (items : Item list) (currency : string) =
   // The first item there is not enough of, and how many are left; None when all were taken.
-  // (A loop, not a mutable: some F# compilers emit invalid code for a mutable in an async.)
   let rec take (tx : Db.Transaction) (remaining : Item list) : Async<(Item * int64) option> =
     async {
       match remaining with
@@ -303,8 +302,11 @@ let reserve (items : Item list) (currency : string) =
         Db.transaction (fun tx -> async {
           match! take tx items with
           | Some (i, left) ->
+            // The message is bound first: the F# compiler in .NET SDK 10.0.4xx emits invalid
+            // code for `raise (SomeException(if ... then ... else ...))` inside an async.
+            let message = if left <= 0L then sprintf "%s is sold out." (label i) else sprintf "Only %d of %s left." left (label i)
             // Throwing rolls the transaction back: nothing stays reserved.
-            return raise (InvalidOperationException(if left <= 0L then sprintf "%s is sold out." (label i) else sprintf "Only %d of %s left." left (label i)))
+            return raise (InvalidOperationException message)
           | None -> return! record tx })
       return Ok order
     with :? InvalidOperationException as e -> return Error e.Message
