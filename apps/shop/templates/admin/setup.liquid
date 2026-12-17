@@ -26,7 +26,8 @@
   <h2 style="margin-top:0">2. Stripe webhook</h2>
   <p>In Stripe → Developers → Webhooks, add an endpoint at</p>
   <pre>{{ model.webhook_url }}</pre>
-  <p>with the events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code> and <code>checkout.session.expired</code>. Its signing secret is <code>STRIPE_WEBHOOK_SECRET</code>. Start with test keys: Stripe's test card 4242 4242 4242 4242 pays without charging anyone.</p>
+  <p>with the events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code> and <code>checkout.session.expired</code>. Its signing secret is <code>STRIPE_WEBHOOK_SECRET</code>. Start with test keys (or a sandbox): Stripe's test card 4242 4242 4242 4242 pays without charging anyone.</p>
+  <p class="muted small">Newer Stripe accounts turn on Managed Payments (Stripe as the seller of record) by default. It takes no shipping address, so when the shop ships, its checkouts turn it off for themselves; your account's setting stays as it is.</p>
 </div>
 <div class="panel">
   <h2 style="margin-top:0">3. Image bucket (optional)</h2>

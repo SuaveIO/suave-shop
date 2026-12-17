@@ -27,6 +27,7 @@ A small online shop you deploy to [Suave apps](https://suaveapps.com) in one cli
    - `IMAGES_URL`, the bucket's public address or a CDN in front of it.
 
    The Setup page in the admin shows the bucket's CORS rule to paste, so your browser can upload to it.
+   Newer Stripe accounts have Managed Payments (Stripe as the seller of record) on by default. It takes no shipping address, so when the shop asks for one, its checkouts turn Managed Payments off for themselves. Your account's setting is left alone.
 5. **Add products** in `/admin`, and buy one with Stripe's test card `4242 4242 4242 4242`. The order shows up in the admin.
 6. **Go live:** swap in your live Stripe key and a live webhook's secret, and connect your domain in the app's **Domains** tab.
 
