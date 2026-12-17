@@ -1,0 +1,68 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+{% include 'admin-tabs.liquid' %}
+<p><a href="/admin/products">← Products</a> · <a href="/p/{{ model.slug }}" target="_blank">See it in the shop</a></p>
+<div class="panel">
+  <form method="post" action="/admin/products/{{ model.id }}">
+    <label for="name">Name</label>
+    <input id="name" name="name" value="{{ model.name }}" required>
+    <label for="slug">Address</label>
+    <div class="row"><span class="muted">/p/</span><input id="slug" name="slug" value="{{ model.slug }}" required pattern="[a-z0-9-]+" style="flex:1"></div>
+    <label for="price">Price</label>
+    <input id="price" name="price" value="{{ model.price }}" required style="max-width:200px">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="6">{{ model.description }}</textarea>
+    <label class="row" style="font-weight:600"><input type="checkbox" name="active" style="width:auto"{% if model.active %} checked{% endif %}> Shown in the shop</label>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button>Save</button>
+      <button class="danger" formaction="/admin/products/{{ model.id }}/delete" onclick="return confirm('Delete this product? Orders keep their copy of it.')">Delete product</button>
+    </div>
+  </form>
+</div>
+<div class="panel">
+  <h2 style="margin-top:0">Options and stock</h2>
+  <p class="muted small">Each option (a size, a colour) has its own stock; leave stock empty for unlimited, and price empty for the product's price.</p>
+  <table><tbody>
+    {% for v in model.variants %}
+    <tr><td>
+      <form method="post" action="/admin/variants/{{ v.id }}" class="row">
+        <input name="name" value="{{ v.name }}" placeholder="Standard" aria-label="Option name" style="flex:2 1 140px">
+        <input name="sku" value="{{ v.sku }}" placeholder="SKU" aria-label="SKU" style="flex:1 1 90px">
+        <input name="price" value="{{ v.price }}" placeholder="{{ model.price }}" aria-label="Price" style="flex:1 1 90px">
+        <input name="stock" value="{{ v.stock }}" placeholder="unlimited" aria-label="Stock" style="flex:1 1 90px">
+        <button class="quiet">Save</button>
+        {% if model.variants.size > 1 %}<button class="quiet" formaction="/admin/variants/{{ v.id }}/delete" onclick="return confirm('Delete this option?')">Delete</button>{% endif %}
+      </form>
+    </td></tr>
+    {% endfor %}
+  </tbody></table>
+  <form method="post" action="/admin/products/{{ model.id }}/variants" class="row" style="margin-top:10px">
+    <input name="name" placeholder="New option, e.g. Large" required style="flex:1 1 200px" aria-label="New option">
+    <button class="quiet">Add option</button>
+  </form>
+</div>
+<div class="panel">
+  <h2 style="margin-top:0">Pictures</h2>
+  <div class="row" style="align-items:flex-start;gap:14px">
+    {% for image in model.images %}
+    <div style="width:120px">
+      <div class="thumb" style="width:120px;height:120px;border-radius:8px"><img src="{{ image.url }}" alt="{{ image.alt }}" loading="lazy"></div>
+      <form method="post" action="/admin/images/{{ image.id }}/delete" class="row" style="gap:4px;margin-top:6px">
+        {% unless forloop.first %}<button class="quiet" style="padding:4px 10px" formaction="/admin/images/{{ image.id }}/first">First</button>{% endunless %}
+        <button class="quiet" style="padding:4px 10px" onclick="return confirm('Delete this picture?')">Delete</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% if model.has_bucket %}
+  <div class="row" style="margin-top:12px">
+    <input type="file" id="file" accept="image/*" multiple style="flex:1 1 240px">
+    <button class="quiet" id="upload" type="button" data-product="{{ model.id }}">Upload</button>
+    <span id="uploadStatus" class="muted small"></span>
+  </div>
+  <script src="/assets/upload.js"></script>
+  {% else %}
+  <p class="muted small">Set up an image bucket (see <a href="/admin/setup">Setup</a>) to add pictures.</p>
+  {% endif %}
+</div>
+{% endblock %}

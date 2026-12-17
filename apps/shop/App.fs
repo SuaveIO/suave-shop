@@ -6,13 +6,20 @@ open Suave
 open Suave.Filters
 open Suave.Operators
 
-// When the app starts: the database's schema, brought up to date.
+// When the app starts: the database's schema brought up to date, and the templates.
 Shop.Data.migrate ()
+Shop.Views.setup ()
 
 let private routes =
   choose [
     Shop.Store.routes
     Shop.Admin.routes
+    // The stylesheet and the admin's upload script, beside the app.
+    GET >=> pathScan "/assets/%s" (fun name ->
+      match name with
+      | "shop.css" | "upload.js" ->
+        Files.file (System.IO.Path.Combine(Shop.Views.folder, "assets", name)) >=> Writers.setHeader "Cache-Control" "public, max-age=300"
+      | _ -> RequestErrors.NOT_FOUND "Not found.")
     GET >=> path "/robots.txt" >=> Successful.OK "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\n"
     RequestErrors.NOT_FOUND "Not found."
   ]

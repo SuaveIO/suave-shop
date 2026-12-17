@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% if model.page.title == model.page.shop %}{{ model.page.shop }}{% else %}{{ model.page.title }} · {{ model.page.shop }}{% endif %}</title>
+  <meta name="description" content="{{ model.page.tagline }}">
+  <link rel="stylesheet" href="/assets/shop.css">
+  <style>:root { --accent: {{ model.page.accent }} }</style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="/">{{ model.page.shop }}</a>
+      {% if model.page.storefront %}
+      <a class="cartlink" href="/cart">Cart{% if model.page.cart_count > 0 %} ({{ model.page.cart_count }}){% endif %}</a>
+      {% else %}
+      <span><a class="cartlink" href="/admin">Admin</a> · <a class="cartlink" href="/">Shop</a></span>
+      {% endif %}
+    </div>
+  </header>
+  <main>
+    {% if model.page.flash != "" %}<div class="flash {{ model.page.flash_kind }}">{{ model.page.flash }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>{{ model.page.shop }} · payments by Stripe</footer>
+</body>
+</html>

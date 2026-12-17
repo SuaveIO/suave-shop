@@ -1,0 +1,30 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+<h1>Your cart</h1>
+{% if model.lines.size == 0 %}
+<p class="muted">Your cart is empty. <a href="/">Keep shopping</a>.</p>
+{% else %}
+<table>
+  <thead><tr><th>Item</th><th class="num">Price</th><th class="num">Quantity</th><th class="num">Total</th></tr></thead>
+  <tbody>
+    {% for line in model.lines %}
+    <tr>
+      <td><a href="/p/{{ line.slug }}">{{ line.label }}</a></td>
+      <td class="num">{{ line.unit }}</td>
+      <td class="num">
+        <form method="post" action="/cart/set" class="row" style="justify-content:flex-end">
+          <input type="hidden" name="variant" value="{{ line.variant }}">
+          <input type="number" name="quantity" value="{{ line.quantity }}" min="0" max="{{ model.max_quantity }}" aria-label="Quantity" style="width:76px">
+          <button class="quiet">Update</button>
+        </form>
+      </td>
+      <td class="num">{{ line.total }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="3" class="num"><strong>Subtotal</strong></td><td class="num"><strong>{{ model.subtotal }}</strong></td></tr></tfoot>
+</table>
+<p class="muted small">{{ model.shipping_note }} Set a quantity to 0 to remove an item.</p>
+<form method="post" action="/checkout"><button>Check out</button></form>
+{% endif %}
+{% endblock %}

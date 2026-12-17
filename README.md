@@ -40,10 +40,14 @@ Optional: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` (port 587) e
 | `apps/shop/Store.fs` | The storefront, the cart, checkout and Stripe's webhook. |
 | `apps/shop/Admin.fs` | The admin. |
 | `apps/shop/Data.fs` | The schema (`Db.migrate`) and every query. |
-| `apps/shop/Views.fs` | The pages. |
+| `apps/shop/templates/` | The pages, as [Liquid](https://shopify.github.io/liquid/) templates: `layout.liquid` around every page, the storefront's pages, and the admin's in `admin/`. |
+| `apps/shop/assets/` | The stylesheet, and the admin's picture upload script. |
+| `apps/shop/Views.fs` | What each page shows (its view model), rendered with [Suave.DotLiquid](https://www.nuget.org/packages/Suave.DotLiquid). |
 | `apps/shop/Stripe.fs` | Stripe Checkout sessions and webhook signatures, over Stripe's HTTP API. |
 | `apps/shop/S3.fs` | Presigned bucket URLs (AWS Signature Version 4). |
 | `apps/shop/Cart.fs`, `Auth.fs`, `Config.fs` | The cart cookie, the admin's sign-in, the secrets and money. |
+
+To change how the shop looks, edit the templates and `assets/shop.css`; the accent colour is a setting in the admin. View models hold ready-to-show values (prices formatted, dates written out), and every value a template prints is HTML-escaped, so a product name can never inject markup. Don't put values inside inline JavaScript, where escaping doesn't protect them: use a `data-` attribute, as `admin/product.liquid` does for the upload script.
 
 The data lives in the app's SQL database (`Db` in `Suave.Hosting`, which Suave apps provides). Prices are kept in the currency's smallest unit, as Stripe takes them. The cart cookie only names options and quantities; names and prices always come from the database.
 

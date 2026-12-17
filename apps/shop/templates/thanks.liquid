@@ -1,0 +1,10 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+<h1>Thank you!</h1>
+{% if model.order > 0 %}
+<p class="lede">Order #{{ model.order }} is in. Stripe emails your receipt{% if model.email != "" %} to {{ model.email }}{% endif %}, and we'll get it on its way.</p>
+{% else %}
+<p class="lede">Your order is in. Stripe emails your receipt.</p>
+{% endif %}
+<p><a href="/">Back to the shop</a></p>
+{% endblock %}

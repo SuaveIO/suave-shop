@@ -1,0 +1,27 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+{% include 'admin-tabs.liquid' %}
+<div class="row" style="margin-bottom:14px">
+  {% for filter in model.filters %}
+  <a class="btn{% unless filter.on %} quiet{% endunless %}" href="{{ filter.href }}" style="padding:6px 12px">{{ filter.label }} · {{ filter.count }}</a>
+  {% endfor %}
+</div>
+{% if model.orders.size == 0 %}
+<p class="muted">No orders here yet.</p>
+{% else %}
+<table>
+  <thead><tr><th>Order</th><th>Placed (UTC)</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead>
+  <tbody>
+    {% for order in model.orders %}
+    <tr>
+      <td><a href="/admin/orders/{{ order.id }}">#{{ order.id }}</a></td>
+      <td>{{ order.placed }}</td>
+      <td>{{ order.customer }}</td>
+      <td><span class="pill {{ order.status }}">{{ order.status }}</span></td>
+      <td class="num">{{ order.total }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

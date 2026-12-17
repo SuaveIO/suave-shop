@@ -21,7 +21,7 @@ let private sameOrigin (ctx : HttpContext) =
 let private signedIn (f : Settings -> WebPart) : WebPart =
   fun ctx -> async {
     let! s = settings ()
-    if (Config.get "ADMIN_PASSWORD").IsNone then return! html (Views.setup s (baseUrl ctx) false) ctx
+    if (Config.get "ADMIN_PASSWORD").IsNone then return! (Views.setupPage s (baseUrl ctx) false) ctx
     elif not (sameOrigin ctx) then return! RequestErrors.FORBIDDEN "Cross-site request refused." ctx
     elif Auth.isSignedIn ctx then return! f s ctx
     else return! Redirection.FOUND "/admin/signin" ctx }
@@ -32,33 +32,33 @@ let private back (url : string) (message : string) = Redirection.FOUND (sprintf 
 let private signInPage : WebPart =
   fun ctx -> async {
     let! s = settings ()
-    if (Config.get "ADMIN_PASSWORD").IsNone then return! html (Views.setup s (baseUrl ctx) false) ctx
-    else return! html (Views.signIn s None) ctx }
+    if (Config.get "ADMIN_PASSWORD").IsNone then return! (Views.setupPage s (baseUrl ctx) false) ctx
+    else return! (Views.signIn s None) ctx }
 
 let private signIn : WebPart =
   fun ctx -> async {
     let! s = settings ()
     let client = Auth.client ctx
     let now = DateTimeOffset.UtcNow
-    if Auth.throttled client now then return! html (Views.signIn s (Some "Too many tries. Wait a few minutes.")) ctx
+    if Auth.throttled client now then return! (Views.signIn s (Some "Too many tries. Wait a few minutes.")) ctx
     elif Auth.checkPassword (form "password" ctx.request) then
       Auth.succeeded client
       return! (Auth.signIn (secure ctx) >=> Redirection.FOUND "/admin") ctx
     else
       Auth.failed client now
-      return! html (Views.signIn s (Some "That is not the password.")) ctx }
+      return! (Views.signIn s (Some "That is not the password.")) ctx }
 
 let private ordersPage (s : Settings) : WebPart =
   fun ctx -> async {
     let status = match ctx.request.queryParam "status" with Choice1Of2 v when List.contains v [ "paid"; "shipped"; "pending"; "expired" ] -> Some v | _ -> None
     let! counts = orderCounts ()
     let! list = orders status
-    return! html (Views.orders s status counts list) ctx }
+    return! (Views.orders s status counts list) ctx }
 
 let private orderPage (id : int64) (s : Settings) : WebPart =
   fun ctx -> async {
     match! orderById id with
-    | Some (o, items) -> return! html (Views.order s o items (Config.stripeTestMode ())) ctx
+    | Some (o, items) -> return! (Views.order s o items (Config.stripeTestMode ())) ctx
     | None -> return! RequestErrors.NOT_FOUND "No such order." ctx }
 
 let private shipped (id : int64) (_ : Settings) : WebPart =
@@ -69,7 +69,7 @@ let private shipped (id : int64) (_ : Settings) : WebPart =
 let private productsPage (s : Settings) : WebPart =
   fun ctx -> async {
     let! cards = products false
-    return! html (Views.productsList s (Config.bucket ()) cards (note "note" ctx)) ctx }
+    return! (Views.productsList s (Config.bucket ()) cards (note "note" ctx)) ctx }
 
 let private createProduct (s : Settings) : WebPart =
   fun ctx -> async {
@@ -84,7 +84,7 @@ let private createProduct (s : Settings) : WebPart =
 let private productPage (id : int64) (s : Settings) : WebPart =
   fun ctx -> async {
     match! productById id with
-    | Some (p, variants, images) -> return! html (Views.productEdit s (Config.bucket ()) p variants images (note "note" ctx)) ctx
+    | Some (p, variants, images) -> return! (Views.productEdit s (Config.bucket ()) p variants images (note "note" ctx)) ctx
     | None -> return! RequestErrors.NOT_FOUND "No such product." ctx }
 
 let private slugPattern = Text.RegularExpressions.Regex "^[a-z0-9]+(-[a-z0-9]+)*$"
@@ -205,7 +205,7 @@ let private makeFirst (id : int64) (_ : Settings) : WebPart =
     return! Redirection.FOUND (match product with Some p -> sprintf "/admin/products/%d" p | None -> "/admin/products") ctx }
 
 let private settingsPage (s : Settings) : WebPart =
-  fun ctx -> html (Views.settingsPage s (note "note" ctx)) ctx
+  fun ctx -> (Views.settingsPage s (note "note" ctx)) ctx
 
 let private saveSettings (s : Settings) : WebPart =
   fun ctx -> async {
@@ -227,7 +227,7 @@ let private saveSettings (s : Settings) : WebPart =
         return! back "/admin/settings" "Saved." ctx
       | _ -> return! back "/admin/settings" "Shipping amounts should be amounts, like 4.99." ctx }
 
-let private setupPage (s : Settings) : WebPart = fun ctx -> html (Views.setup s (baseUrl ctx) true) ctx
+let private setupPage (s : Settings) : WebPart = fun ctx -> (Views.setupPage s (baseUrl ctx) true) ctx
 
 let private signOut : WebPart = fun ctx -> (Auth.signOut (secure ctx) >=> Redirection.FOUND "/") ctx
 
@@ -257,5 +257,5 @@ let routes : WebPart =
     GET >=> path "/admin/setup" >=> fun ctx -> async {
       let! s = settings ()
       if Auth.isSignedIn ctx then return! setupPage s ctx
-      else return! html (Views.setup s (baseUrl ctx) false) ctx }
+      else return! (Views.setupPage s (baseUrl ctx) false) ctx }
   ]
