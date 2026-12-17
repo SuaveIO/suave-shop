@@ -16,8 +16,6 @@ let baseUrl (ctx : HttpContext) =
   let scheme = header "x-forwarded-proto" |> Option.defaultValue "http"
   sprintf "%s://%s" scheme host
 
-let html (body : string) : WebPart = Successful.OK body >=> Writers.setMimeType "text/html; charset=utf-8"
-
 let form (name : string) (r : HttpRequest) = match r.formData name with Choice1Of2 v -> v.Trim() | _ -> ""
 
 let cartOf (ctx : HttpContext) =
@@ -36,19 +34,19 @@ let private whenOpen (f : Settings -> HttpContext -> Async<HttpContext option>) 
   fun ctx -> async {
     let! s = settings ()
     if Config.isOpen () then return! f s ctx
-    else return! (html (Views.closed s) >=> Writers.setStatus HTTP_503) ctx }
+    else return! ((Views.closed s) >=> Writers.setStatus HTTP_503) ctx }
 
 let private home : WebPart =
   whenOpen (fun s ctx -> async {
     let! cards = products true
-    return! html (Views.home s (Config.bucket ()) cards (Cart.count (cartOf ctx))) ctx })
+    return! (Views.home s (Config.bucket ()) cards (Cart.count (cartOf ctx))) ctx })
 
 let private product (slug : string) : WebPart =
   whenOpen (fun s ctx -> async {
     match! productBySlug slug with
     | Some (p, variants, images) when p.active ->
       let message = match ctx.request.queryParam "added" with Choice1Of2 _ -> Some "Added to your cart." | _ -> None
-      return! html (Views.product s (Config.bucket ()) p variants images (Cart.count (cartOf ctx)) message) ctx
+      return! (Views.product s (Config.bucket ()) p variants images (Cart.count (cartOf ctx)) message) ctx
     | _ -> return! RequestErrors.NOT_FOUND "No such product." ctx })
 
 let private quantityOf (r : HttpRequest) = match Int32.TryParse(form "quantity" r) with | true, q -> q | _ -> 1
@@ -70,7 +68,7 @@ let private setQuantity : WebPart =
 let private showCart (message : string option) : WebPart =
   whenOpen (fun s ctx -> async {
     let! items = Data.price (cartOf ctx)
-    return! html (Views.cart s items message) ctx })
+    return! (Views.cart s items message) ctx })
 
 /// The Checkout session's fields for the order.
 let checkoutFields (s : Settings) (bucket : Config.Bucket option) (baseUrl : string) (order : int64) (items : Item list) (now : DateTimeOffset) =
@@ -129,7 +127,7 @@ let private thanks : WebPart =
       match ctx.request.queryParam "session" with
       | Choice1Of2 session when session <> "" -> orderBySession session
       | _ -> async { return None }
-    return! (setCart ctx [] >=> html (Views.thanks s order)) ctx })
+    return! (setCart ctx [] >=> (Views.thanks s order)) ctx })
 
 /// Emails the owner about a paid order, when SMTP and an address are set.
 let private notify (s : Settings) (o : Order) =

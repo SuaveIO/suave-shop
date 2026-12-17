@@ -1,0 +1,20 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+<h1>{{ model.page.shop }}</h1>
+<p class="lede">{{ model.page.tagline }}</p>
+{% if model.cards.size == 0 %}
+<p class="muted">Nothing for sale yet.</p>
+{% else %}
+<div class="grid">
+  {% for card in model.cards %}
+  <a class="card" href="/p/{{ card.slug }}">
+    <div class="thumb">{% if card.image != "" %}<img src="{{ card.image }}" alt="{{ card.alt }}" loading="lazy">{% else %}<span>No picture yet</span>{% endif %}</div>
+    <div class="info">
+      <div class="name">{{ card.name }}</div>
+      <div class="muted">{{ card.price }}{% if card.sold_out %} · sold out{% endif %}</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

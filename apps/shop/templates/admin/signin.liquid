@@ -1,0 +1,12 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+<h1>Admin</h1>
+<div class="panel" style="max-width:420px">
+  <form method="post" action="/admin/signin">
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" required autofocus autocomplete="current-password">
+    <p class="muted small">The ADMIN_PASSWORD secret of this app.</p>
+    <button>Sign in</button>
+  </form>
+</div>
+{% endblock %}

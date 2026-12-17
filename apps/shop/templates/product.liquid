@@ -1,0 +1,36 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+<div class="product">
+  <div class="gallery">
+    {% if model.images.size > 0 %}
+    <div class="main"><img id="main" src="{{ model.images.first.url }}" alt="{{ model.images.first.alt }}"></div>
+    {% if model.images.size > 1 %}
+    <div class="thumbs">
+      {% for image in model.images %}<img src="{{ image.url }}" alt="{{ image.alt }}" onclick="document.getElementById('main').src = this.src">{% endfor %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="main thumb"><span>No picture yet</span></div>
+    {% endif %}
+  </div>
+  <div>
+    <h1>{{ model.name }}</h1>
+    <div class="price">{{ model.price }}</div>
+    <form method="post" action="/cart/add">
+      {% if model.variants.size == 1 %}
+      <input type="hidden" name="variant" value="{{ model.variants.first.id }}">
+      {% else %}
+      <label for="variant">Option</label>
+      <select id="variant" name="variant">
+        {% for v in model.variants %}<option value="{{ v.id }}"{% unless v.available %} disabled{% endunless %}>{{ v.label }} · {{ v.price }}{% unless v.available %} (sold out){% endunless %}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <div class="row" style="margin-top:14px">
+        <input type="number" name="quantity" value="1" min="1" max="{{ model.max_quantity }}" aria-label="Quantity" style="width:90px">
+        {% if model.available %}<button>Add to cart</button>{% else %}<button disabled>Sold out</button>{% endif %}
+      </div>
+    </form>
+    <p class="desc">{{ model.description }}</p>
+  </div>
+</div>
+{% endblock %}

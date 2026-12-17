@@ -1,0 +1,37 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+{% if model.signed_in %}
+{% include 'admin-tabs.liquid' %}
+{% else %}
+<h1>Set up your shop</h1>
+<p class="lede">A few secrets and it's open.</p>
+{% endif %}
+<div class="panel">
+  <h2 style="margin-top:0">1. Secrets</h2>
+  <p>Set these in the app's <strong>Secrets</strong> tab on the Suave apps dashboard. The shop opens when the required ones are set; it restarts by itself when a secret changes.</p>
+  <table>
+    <thead><tr><th></th><th>Secret</th><th>What it is</th></tr></thead>
+    <tbody>
+      {% for secret in model.secrets %}
+      <tr>
+        <td>{% if secret.set %}✅{% elsif secret.required %}❌{% else %}◻️{% endif %}</td>
+        <td><code>{{ secret.name }}</code>{% if secret.required %} <span class="muted small">required</span>{% endif %}</td>
+        <td class="small">{{ secret.purpose }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="panel">
+  <h2 style="margin-top:0">2. Stripe webhook</h2>
+  <p>In Stripe → Developers → Webhooks, add an endpoint at</p>
+  <pre>{{ model.webhook_url }}</pre>
+  <p>with the events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code> and <code>checkout.session.expired</code>. Its signing secret is <code>STRIPE_WEBHOOK_SECRET</code>. Start with test keys: Stripe's test card 4242 4242 4242 4242 pays without charging anyone.</p>
+</div>
+<div class="panel">
+  <h2 style="margin-top:0">3. Image bucket (optional)</h2>
+  <p>Any S3-compatible bucket works: Cloudflare R2, Backblaze B2, OVH, AWS S3. Make it publicly readable (or put a CDN in front, and give that address as <code>IMAGES_URL</code>), and let this shop upload to it from the browser with this CORS rule:</p>
+  <pre>{{ model.cors }}</pre>
+  <p class="muted small">Without a bucket the shop works, with no pictures.</p>
+</div>
+{% endblock %}

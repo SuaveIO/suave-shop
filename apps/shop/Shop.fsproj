@@ -19,8 +19,15 @@
     <Compile Include="App.fs" />
   </ItemGroup>
 
+  <!-- The pages and their assets, copied beside the app. -->
   <ItemGroup>
-    <PackageReference Include="Suave" Version="4.5.0" />
+    <Content Include="templates/**/*.liquid" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="assets/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Suave" Version="4.5.1" />
+    <PackageReference Include="Suave.DotLiquid" Version="4.5.1" />
   </ItemGroup>
 
 </Project>

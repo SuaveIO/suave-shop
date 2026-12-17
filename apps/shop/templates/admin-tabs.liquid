@@ -1,0 +1,9 @@
+<h1>{{ model.page.title }}</h1>
+<nav class="tabs">
+  <a href="/admin"{% if model.page.tab == "Orders" %} class="on"{% endif %}>Orders</a>
+  <a href="/admin/products"{% if model.page.tab == "Products" %} class="on"{% endif %}>Products</a>
+  <a href="/admin/settings"{% if model.page.tab == "Settings" %} class="on"{% endif %}>Settings</a>
+  <a href="/admin/setup"{% if model.page.tab == "Setup" %} class="on"{% endif %}>Setup</a>
+  <span style="flex:1"></span>
+  <form method="post" action="/admin/signout"><button class="quiet" style="padding:6px 12px">Sign out</button></form>
+</nav>

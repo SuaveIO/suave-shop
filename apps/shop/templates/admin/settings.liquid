@@ -1,0 +1,14 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+{% include 'admin-tabs.liquid' %}
+<div class="panel">
+  <form method="post" action="/admin/settings">
+    {% for field in model.fields %}
+    <label for="{{ field.name }}">{{ field.label }}</label>
+    <input id="{{ field.name }}" name="{{ field.name }}" value="{{ field.value }}">
+    {% if field.hint != "" %}<p class="muted small" style="margin:4px 0 0">{{ field.hint }}</p>{% endif %}
+    {% endfor %}
+    <div style="margin-top:16px"><button>Save settings</button></div>
+  </form>
+</div>
+{% endblock %}

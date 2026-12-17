@@ -1,0 +1,26 @@
+{% extends 'layout.liquid' %}
+{% block content %}
+{% include 'admin-tabs.liquid' %}
+<div class="panel">
+  <div class="row" style="justify-content:space-between">
+    <span class="pill {{ model.status }}">{{ model.status }}</span>
+    <span class="muted">Placed {{ model.placed }} UTC{% if model.shipped != "" %}, shipped {{ model.shipped }}{% endif %}</span>
+  </div>
+  <h2>Ship to</h2>
+  <p style="white-space:pre-line">{% if model.address != "" %}{{ model.address }}{% else %}No address (none was asked){% endif %}</p>
+  {% if model.email != "" %}<p><a href="mailto:{{ model.email }}">{{ model.email }}</a></p>{% endif %}
+  <h2>Items</h2>
+  <table>
+    <thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      {% for item in model.items %}<tr><td>{{ item.name }}</td><td class="num">{{ item.quantity }}</td><td class="num">{{ item.total }}</td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="2" class="num"><strong>Paid, with shipping and tax</strong></td><td class="num"><strong>{{ model.total }}</strong></td></tr></tfoot>
+  </table>
+  <div class="row" style="margin-top:16px">
+    {% if model.can_ship %}<form method="post" action="/admin/orders/{{ model.id }}/shipped"><button>Mark shipped</button></form>{% endif %}
+    {% if model.stripe_url != "" %}<a class="btn quiet" href="{{ model.stripe_url }}" target="_blank" rel="noopener">See the payment on Stripe</a>{% endif %}
+  </div>
+</div>
+<p class="muted small">Refunds are made on Stripe.</p>
+{% endblock %}
