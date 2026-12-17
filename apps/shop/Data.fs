@@ -267,25 +267,27 @@ let private order (r : Row) =
 /// Takes the items out of stock and records a pending order, all or nothing.
 /// Error says which item does not have enough.
 let reserve (items : Item list) (currency : string) =
-  Db.transaction (fun tx -> async {
-    let mutable short = None
-    for i in items do
-      if short.IsNone then
+  // The first item there is not enough of, and how many are left; None when all were taken.
+  // (A loop, not a mutable: some F# compilers emit invalid code for a mutable in an async.)
+  let rec take (tx : Db.Transaction) (remaining : Item list) : Async<(Item * int64) option> =
+    async {
+      match remaining with
+      | [] -> return None
+      | i :: rest ->
         let! changed =
           tx.Exec "update variants set stock = stock - ? where id = ? and stock is not null and stock >= ?"
             [ box i.quantity; box i.variant.id; box i.quantity ]
-        if changed.changes = 0L then
+        if changed.changes > 0L then return! take tx rest
+        else
           let! rows = tx.Query "select stock from variants where id = ?" [ box i.variant.id ]
-          // Unlimited stock is not counted.
           match rows with
-          | r :: _ when r.IsNull "stock" -> ()
-          | r :: _ -> short <- Some (i, r.Int64 "stock")
-          | [] -> short <- Some (i, 0L)
-    match short with
-    | Some (i, left) ->
-      // Throwing rolls the transaction back: nothing stays reserved.
-      return raise (InvalidOperationException(if left <= 0L then sprintf "%s is sold out." (label i) else sprintf "Only %d of %s left." left (label i)))
-    | None ->
+          // Unlimited stock is not counted.
+          | r :: _ when r.IsNull "stock" -> return! take tx rest
+          | r :: _ -> return Some (i, r.Int64 "stock")
+          | [] -> return Some (i, 0L)
+    }
+  let record (tx : Db.Transaction) =
+    async {
       let total = items |> List.sumBy (fun i -> i.unit * int64 i.quantity)
       let! o = tx.Exec "insert into orders (status, currency, total, created) values ('pending', ?, ?, ?)" [ box currency; box total; box (now ()) ]
       for i in items do
@@ -293,12 +295,20 @@ let reserve (items : Item list) (currency : string) =
           tx.Exec "insert into order_items (order_id, variant, product_name, variant_name, unit, quantity) values (?, ?, ?, ?, ?, ?)"
             [ box o.lastId; box i.variant.id; box i.product.name; box i.variant.name; box i.unit; box i.quantity ]
         ()
-      return o.lastId })
-  |> fun work -> async {
-       try
-         let! id = work
-         return Ok id
-       with :? InvalidOperationException as e -> return Error e.Message }
+      return o.lastId
+    }
+  async {
+    try
+      let! order =
+        Db.transaction (fun tx -> async {
+          match! take tx items with
+          | Some (i, left) ->
+            // Throwing rolls the transaction back: nothing stays reserved.
+            return raise (InvalidOperationException(if left <= 0L then sprintf "%s is sold out." (label i) else sprintf "Only %d of %s left." left (label i)))
+          | None -> return! record tx })
+      return Ok order
+    with :? InvalidOperationException as e -> return Error e.Message
+  }
 
 let attachSession (order : int64) (session : string) =
   Db.exec "update orders set session = ? where id = ?" [ box session; box order ] |> Async.Ignore
